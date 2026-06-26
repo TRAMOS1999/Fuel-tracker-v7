@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<title>fuel.track</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1c1c1c;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --muted: #666;
+    --bulk: #f5a623;
+    --recomp: #4fd1c5;
+    --cut: #fc5c7d;
+    --active: var(--recomp);
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 18px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--active); }
+
+  .date-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* Mode Selector */
+  .mode-bar {
+    display: flex;
+    margin: 20px 20px 0;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn.active {
+    color: #000;
+    font-weight: 600;
+  }
+
+  .mode-btn.bulk.active { background: var(--bulk); }
+  .mode-btn.recomp.active { background: var(--recomp); }
+  .mode-btn.cut.active { background: var(--cut); }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 18px;
+    margin: 12px 20px 0;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  /* Macro Ring Summary */
+  .macro-summary {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    flex-shrink: 0;
+  }
+
+  .ring-wrap svg { transform: rotate(-90deg); }
+
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-kcal {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .ring-label {
+    font-size: 9px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .macro-bars { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+  .macro-row { display: flex; flex-direction: column; gap: 3px; }
+
+  .macro-row-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+
+  .macro-name { color: var(--muted); }
+  .macro-val { font-family: var(--mono); font-size: 11px; }
+
+  .bar-track {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .bar-protein { background: var(--active); }
+  .bar-carbs { background: #a78bfa; }
+  .bar-fat { background: #fb923c; }
+
+  /* Target Card */
+  .targets-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .target-item {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .target-item-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 4px;
+  }
+
+  .target-item-val {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--active);
+  }
+
+  .target-item-unit {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Mode info banner */
+  .mode-info {
+    background: var(--surface2);
+    border-left: 3px solid var(--active);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin: 12px 20px 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* Log Food */
+  .log-section { margin: 12px 20px 0; }
+
+  .section-title {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+
+  .food-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  input, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus { border-color: var(--active); }
+
+  input::placeholder { color: var(--muted); }
+
+  .input-full { flex: 1; width: 100%; }
+  .input-sm { width: 80px; }
+
+  .btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--active);
+    color: #000;
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .btn-primary:active { opacity: 0.8; transform: scale(0.98); }
+
+  .btn-icon {
+    background: var(--surface2);
+    color: var(--text);
+    padding: 10px 14px;
+    flex-shrink: 0;
+  }
+
+  /* Food Log List */
+  .food-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+  .food-item {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .food-item-name { font-size: 14px; font-weight: 500; }
+  .food-item-macros { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  .food-item-kcal {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--active);
+  }
+
+  .food-delete {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 6px;
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  /* Weight & Navy */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-label { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  /* Trend card */
+  .trend-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .trend-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+  }
+
+  .trend-date { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .trend-vals { display: flex; gap: 16px; }
+
+  .trend-val {
+    text-align: right;
+  }
+
+  .trend-val-num { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+  .trend-val-label { font-size: 10px; color: var(--muted); }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+
+  .status-on-track { background: rgba(79,209,197,0.15); color: var(--recomp); }
+  .status-too-fast { background: rgba(252,92,125,0.15); color: var(--cut); }
+  .status-gaining { background: rgba(245,166,35,0.15); color: var(--bulk); }
+
+  /* Nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 16px;
+  }
+
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 0;
+    font-family: var(--font);
+    font-size: 10px;
+    transition: color 0.2s;
+  }
+
+  .nav-btn.active { color: var(--active); }
+  .nav-icon { font-size: 20px; line-height: 1; }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Settings */
+  .settings-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 14px; }
+  .settings-row-val { font-family: var(--mono); font-size: 14px; color: var(--active); }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* Alert */
+  .alert {
+    background: rgba(252,92,125,0.1);
+    border: 1px solid rgba(252,92,125,0.3);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #fc5c7d;
+    margin: 12px 20px 0;
+    display: none;
+  }
+
+  .alert.show { display: block; }
+
+  /* Waist trend arrow */
+  .waist-arrow { font-size: 12px; margin-left: 4px; }
+  .arrow-down { color: var(--recomp); }
+  .arrow-up { color: var(--cut); }
+  .arrow-flat { color: var(--muted); }
+  /* Setup Screen */
+  .setup-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: flex; flex-direction: column; padding: 40px 24px 40px; overflow-y: auto; }
+  .setup-overlay.hidden { display: none; }
+  .setup-logo { font-family: var(--mono); font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .setup-logo span { color: var(--recomp); }
+  .setup-subtitle { font-size: 14px; color: var(--muted); margin-bottom: 36px; line-height: 1.5; }
+  .setup-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .setup-field label { font-size: 12px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .setup-field input, .setup-field select { width: 100%; padding: 14px; font-size: 16px; border-radius: 10px; }
+  .setup-btn { margin-top: 8px; padding: 16px; background: var(--recomp); color: #000; border: none; border-radius: 12px; font-family: var(--font); font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; }
+  .setup-btn:active { opacity: 0.8; }
+  .btn-danger { background: rgba(252,92,125,0.15); color: #fc5c7d; border: 1px solid rgba(252,92,125,0.3); border-radius: 10px; padding: 12px; font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 4px; }
+
+
+  /* BF Chart */
+  .chart-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+  .chart-svg { display: block; }
+  .chart-empty { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; }
+  .chart-point { cursor: pointer; }
+  .chart-tooltip {
+    position: absolute;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    pointer-events: none;
+    display: none;
+    z-index: 10;
+    color: var(--text);
+  }
+
+  /* Water Tracker */
+  .water-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .water-cups { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  .water-cup {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .water-cup.filled { background: rgba(79,209,197,0.2); border-color: var(--recomp); }
+  .water-stats { font-family: var(--mono); font-size: 13px; color: var(--muted); text-align: center; }
+  .water-stats strong { display: block; font-size: 20px; color: var(--active); }
+
+  /* Weekly Check-in */
+  .checkin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .checkin-item { background: var(--surface2); border-radius: 10px; padding: 12px; }
+  .checkin-item-label { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-bottom: 4px; }
+  .checkin-item-val { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--active); }
+  .checkin-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .checkin-verdict {
+    border-radius: 10px; padding: 12px 14px;
+    font-size: 13px; line-height: 1.5;
+    background: var(--surface2);
+  }
+  .checkin-verdict-title { font-weight: 700; margin-bottom: 4px; color: var(--active); font-size: 14px; }
+
+  /* Nav badge */
+  .nav-badge {
+    position: absolute; top: 2px; right: 18px;
+    background: var(--cut); color: #fff;
+    border-radius: 10px; font-size: 9px;
+    padding: 1px 5px; font-family: var(--mono);
+  }
+  .nav-btn { position: relative; }
+
+</style>
+</head>
+<body>
+
+<!-- Setup Overlay -->
+<div class="setup-overlay hidden" id="setupOverlay">
+  <div class="setup-logo">fuel<span>.</span>track</div>
+  <div class="setup-subtitle">Let's set up your profile so we can calculate accurate calorie and protein targets for you.</div>
+
+  <div class="setup-field">
+    <label>Your weight (kg)</label>
+    <input type="number" step="0.1" id="setupWeight" placeholder="e.g. 85.0">
+  </div>
+  <div class="setup-field">
+    <label>Your height (cm)</label>
+    <input type="number" id="setupHeight" placeholder="e.g. 180">
+  </div>
+  <div class="setup-field">
+    <label>Your age</label>
+    <input type="number" id="setupAge" placeholder="e.g. 25">
+  </div>
+  <div class="setup-field">
+    <label>Activity level</label>
+    <select id="setupActivity">
+      <option value="1.2">Sedentary (desk job, no gym)</option>
+      <option value="1.375">Light (1-3 days/week)</option>
+      <option value="1.55" selected>Moderate (3-5 days/week)</option>
+      <option value="1.725">Active (6-7 days/week)</option>
+      <option value="1.9">Very active (physical job + gym)</option>
+    </select>
+  </div>
+  <div class="setup-field">
+    <label>Goal</label>
+    <select id="setupMode">
+      <option value="recomp" selected>Recomposition (recommended)</option>
+      <option value="bulk">Bulk (gain muscle)</option>
+      <option value="cut">Cut (lose fat)</option>
+    </select>
+  </div>
+
+  <button class="setup-btn" onclick="completeSetup()">Get my targets →</button>
+</div>
+
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">fuel<span>.</span>track</div>
+  <div class="date-label" id="todayDate"></div>
+</div>
+
+<!-- Mode Bar -->
+<div class="mode-bar">
+  <button class="mode-btn bulk" onclick="setMode('bulk')">Bulk</button>
+  <button class="mode-btn recomp active" onclick="setMode('recomp')">Recomp</button>
+  <button class="mode-btn cut" onclick="setMode('cut')">Cut</button>
+</div>
+
+<!-- Pages -->
+
+<!-- ===== LOG PAGE ===== -->
+<div class="page active" id="page-log">
+
+  <!-- Mode info -->
+  <div class="mode-info" id="modeInfo"></div>
+
+
+  <!-- Water Tracker -->
+  <div class="card">
+    <div class="card-label">Water intake</div>
+    <div class="water-row">
+      <div class="water-cups" id="waterCups"></div>
+      <div class="water-stats">
+        <strong id="waterCount">0</strong>
+        glasses
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--muted)">Tap a glass to log • Target: 8 glasses (2L)</div>
+  </div>
+
+  <!-- Alert -->
+  <div class="alert" id="weightAlert"></div>
+
+  <!-- Today's Macros -->
+  <div class="card">
+    <div class="card-label">Today's intake</div>
+    <div class="macro-summary">
+      <div class="ring-wrap">
+        <svg width="90" height="90" viewBox="0 0 90 90">
+          <circle cx="45" cy="45" r="38" fill="none" stroke="#1c1c1c" stroke-width="10"/>
+          <circle cx="45" cy="45" r="38" fill="none" stroke-width="10"
+            stroke-dasharray="238.76"
+            stroke-dashoffset="238.76"
+            stroke-linecap="round"
+            id="calRing"
+            style="transition: stroke-dashoffset 0.5s ease; stroke: var(--active);"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-kcal" id="todayKcal">0</div>
+          <div class="ring-label">kcal</div>
+        </div>
+      </div>
+      <div class="macro-bars">
+        <div class="macro-row">
+          <div class="macro-row-top">
+            <span class="macro-name">Protein</span>
+            <span class="macro-val" id="proteinVal">0 / <span id="proteinTarget">0</span>g</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill bar-protein" id="proteinBar" style="width:0%"></div></div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-row-top">
+            <span class="macro-name">Carbs</span>
+            <span class="macro-val" id="carbsVal">0g</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill bar-carbs" id="carbsBar" style="width:0%"></div></div>
+        </div>
+        <div class="macro-row">
+          <div class="macro-row-top">
+            <span class="macro-name">Fat</span>
+            <span class="macro-val" id="fatVal">0g</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill bar-fat" id="fatBar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Targets -->
+  <div class="card">
+    <div class="card-label">Daily targets</div>
+    <div class="targets-grid">
+      <div class="target-item">
+        <div class="target-item-label">Calories</div>
+        <div class="target-item-val" id="targetKcal">—</div>
+        <div class="target-item-unit">kcal</div>
+      </div>
+      <div class="target-item">
+        <div class="target-item-label">Protein</div>
+        <div class="target-item-val" id="targetProtein">—</div>
+        <div class="target-item-unit">grams</div>
+      </div>
+      <div class="target-item">
+        <div class="target-item-label">Carbs</div>
+        <div class="target-item-val" id="targetCarbs">—</div>
+        <div class="target-item-unit">grams</div>
+      </div>
+      <div class="target-item">
+        <div class="target-item-label">Fat</div>
+        <div class="target-item-val" id="targetFat">—</div>
+        <div class="target-item-unit">grams</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log Food -->
+  <div class="log-section">
+    <div class="section-title">Log food</div>
+    <div class="food-input-row">
+      <input class="input-full" type="text" id="foodName" placeholder="Food name">
+    </div>
+    <div class="food-input-row">
+      <input class="input-sm" type="number" id="foodKcal" placeholder="kcal">
+      <input class="input-sm" type="number" id="foodProtein" placeholder="pro g">
+      <input class="input-sm" type="number" id="foodCarbs" placeholder="carb g">
+      <input class="input-sm" type="number" id="foodFat" placeholder="fat g">
+    </div>
+    <button class="btn btn-primary" onclick="logFood()">Add to log</button>
+
+    <div class="food-list" id="foodList"></div>
+  </div>
+
+</div>
+
+<!-- ===== WEIGHT PAGE ===== -->
+<div class="page" id="page-weight">
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-label">Log today's weight</div>
+    <div class="two-col" style="margin-bottom:12px">
+      <div class="input-group">
+        <div class="input-label">Weight (kg)</div>
+        <input type="number" step="0.1" id="weightInput" placeholder="e.g. 85.2">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Waist (cm)</div>
+        <input type="number" step="0.1" id="waistInput" placeholder="e.g. 82">
+      </div>
+    </div>
+    <div class="two-col" style="margin-bottom:12px">
+      <div class="input-group">
+        <div class="input-label">Neck (cm)</div>
+        <input type="number" step="0.1" id="neckInput" placeholder="e.g. 38">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Height (cm)</div>
+        <input type="number" id="heightInput" placeholder="e.g. 180">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="logWeight()">Save entry</button>
+  </div>
+
+  <!-- Weight trend -->
+  <div class="card">
+    <div class="card-label">Weight & body fat trend</div>
+    <div class="trend-list" id="weightTrend">
+      <div class="empty"><div class="empty-icon">📊</div>No entries yet. Log your weight above.</div>
+    </div>
+  </div>
+
+
+  <!-- BF Chart -->
+  <div class="card" id="bfChartCard" style="position:relative">
+    <div class="card-label">Body fat % over time</div>
+    <div class="chart-wrap" id="bfChartWrap">
+      <div class="chart-empty">Log waist & neck measurements to see your body fat chart.</div>
+    </div>
+    <div class="chart-tooltip" id="chartTooltip"></div>
+  </div>
+
+  <!-- Recomp status -->
+  <div class="card" id="recompStatus" style="display:none">
+    <div class="card-label">Recomp progress check</div>
+    <div id="recompStatusContent"></div>
+  </div>
+
+</div>
+
+<!-- ===== SETTINGS PAGE ===== -->
+<div class="page" id="page-settings">
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-label">Your stats</div>
+    <div class="settings-group">
+      <div class="input-group">
+        <div class="input-label">Height (cm)</div>
+        <input type="number" id="settingsHeight" placeholder="180" class="input-full" onchange="saveSettings()">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Age</div>
+        <input type="number" id="settingsAge" placeholder="25" class="input-full" onchange="saveSettings()">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Activity level</div>
+        <select id="settingsActivity" class="input-full" onchange="saveSettings()">
+          <option value="1.2">Sedentary (desk job, no exercise)</option>
+          <option value="1.375">Light (1-3 days/week)</option>
+          <option value="1.55" selected>Moderate (3-5 days/week)</option>
+          <option value="1.725">Active (6-7 days/week)</option>
+          <option value="1.9">Very active (physical job + gym)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Current calculated targets</div>
+    <div class="settings-group">
+      <div class="settings-row">
+        <span class="settings-row-label">Mode</span>
+        <span class="settings-row-val" id="settingsMode">Recomp</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">TDEE</span>
+        <div style="text-align:right">
+          <span class="settings-row-val" id="settingsTDEE">—</span>
+          <div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:2px" id="settingsTDEEMethod"></div>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">Calorie target</span>
+        <span class="settings-row-val" id="settingsCalTarget">—</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">Protein target</span>
+        <span class="settings-row-val" id="settingsProtTarget">—</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">Latest weight</span>
+        <span class="settings-row-val" id="settingsWeight">—</span>
+      </div>
+      <div class="settings-row">
+        <span class="settings-row-label">Estimated body fat</span>
+        <span class="settings-row-val" id="settingsBF">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Calorie calculation method</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:12px">
+      <strong style="color:var(--text)">Katch-McArdle</strong> uses your body fat % to calculate calories more accurately — ignoring fat mass which burns very few calories. Recommended once you have a body fat reading.<br><br>
+      <strong style="color:var(--text)">Mifflin-St Jeor</strong> uses weight, height and age. Good fallback if you haven't measured body fat yet.
+    </div>
+    <div style="display:flex;gap:8px">
+      <button id="btnKatch" class="btn" style="flex:1;padding:10px;border-radius:8px;font-size:13px;font-weight:600" onclick="setTDEEMethod('katch')">Katch-McArdle</button>
+      <button id="btnMifflin" class="btn" style="flex:1;padding:10px;border-radius:8px;font-size:13px;font-weight:600" onclick="setTDEEMethod('mifflin')">Mifflin-St Jeor</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">About recomp mode</div>
+    <p style="font-size:13px; color:var(--muted); line-height:1.6">
+      Recomp targets maintenance calories so your body burns fat for energy while building muscle. 
+      Protein is set high (2–2.2g/kg) to protect muscle. As your weight changes, calorie targets 
+      update automatically. Weight staying flat or dropping slowly (under 0.5kg/week) is the goal — 
+      track waist measurements monthly to confirm fat loss is happening.
+    </p>
+  </div>
+
+
+  <div class="card">
+    <div class="card-label">Account</div>
+    <button class="btn-danger" onclick="resetProfile()">Reset profile & start over</button>
+  </div>
+
+</div>
+
+
+<!-- ===== CHECK-IN PAGE ===== -->
+<div class="page" id="page-checkin">
+
+  <div class="card" style="margin-top:20px">
+    <div class="card-label">This week at a glance</div>
+    <div class="checkin-grid" id="checkinGrid">
+      <div class="checkin-item">
+        <div class="checkin-item-label">Avg calories</div>
+        <div class="checkin-item-val" id="ciAvgCal">—</div>
+        <div class="checkin-item-sub" id="ciCalTarget"></div>
+      </div>
+      <div class="checkin-item">
+        <div class="checkin-item-label">Protein days hit</div>
+        <div class="checkin-item-val" id="ciProteinDays">—</div>
+        <div class="checkin-item-sub">out of 7 days</div>
+      </div>
+      <div class="checkin-item">
+        <div class="checkin-item-label">Weight change</div>
+        <div class="checkin-item-val" id="ciWeightChange">—</div>
+        <div class="checkin-item-sub" id="ciWeightSub"></div>
+      </div>
+      <div class="checkin-item">
+        <div class="checkin-item-label">Water avg</div>
+        <div class="checkin-item-val" id="ciWaterAvg">—</div>
+        <div class="checkin-item-sub">glasses/day</div>
+      </div>
+    </div>
+    <div class="checkin-verdict" id="checkinVerdict">
+      <div class="checkin-verdict-title">Weekly verdict</div>
+      <div id="checkinVerdictText">Log food and weight this week to get your verdict.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Body fat progress</div>
+    <div id="ciBodyFat" style="font-size:13px;color:var(--muted)">Log waist & neck measurements to track body fat here.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Streak</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" id="ciStreak"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">Days you logged food this week</div>
+  </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('log', this)">
+    <span class="nav-icon">🍽</span>Log
+  </button>
+  <button class="nav-btn" onclick="showPage('weight', this)">
+    <span class="nav-icon">⚖️</span>Weight
+  </button>
+  <button class="nav-btn" id="navCheckin" onclick="showPage('checkin', this)">
+    <span class="nav-icon">📋</span>Check-in
+  </button>
+  <button class="nav-btn" onclick="showPage('settings', this)">
+    <span class="nav-icon">⚙️</span>Settings
+  </button>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let state = {
+  mode: 'recomp',
+  foodLog: [],
+  weightLog: [],
+  settings: { height: 180, age: 25, activity: 1.55, tdeeMethod: 'katch' }
+};
+
+// Load from storage
+async function loadState() {
+  try {
+    const saved = await window.storage.get('fueltrack_v3');
+    if (saved) state = { ...state, ...JSON.parse(saved.value) };
+  } catch(e) {}
+  init();
+}
+
+async function save() {
+  try {
+    await window.storage.set('fueltrack_v3', JSON.stringify(state));
+  } catch(e) {}
+}
+
+// ── Date ───────────────────────────────────────────────
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('todayDate').textContent =
+  new Date().toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+
+// ── Mode ───────────────────────────────────────────────
+const modeColors = { bulk: '#f5a623', recomp: '#4fd1c5', cut: '#fc5c7d' };
+const modeInfo = {
+  bulk: 'Surplus mode — eating above maintenance to maximise muscle growth.',
+  recomp: 'Maintenance mode — calories recalculate as your weight changes. Aim for flat or slow downward weight trend.',
+  cut: 'Deficit mode — eating below maintenance to lose fat while preserving muscle.'
+};
+
+function setMode(m) {
+  state.mode = m;
+  save();
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.mode-btn.${m}`).classList.add('active');
+  document.documentElement.style.setProperty('--active', modeColors[m]);
+  document.getElementById('modeInfo').textContent = modeInfo[m];
+  document.getElementById('settingsMode').textContent = m.charAt(0).toUpperCase() + m.slice(1);
+  recalcTargets();
+  renderLog();
+}
+
+// ── TDEE & Targets ─────────────────────────────────────
+function calcTDEE(weightKg, bfPct) {
+  const { height, age, activity, tdeeMethod } = state.settings;
+  let bmr;
+
+  // Use Katch-McArdle if method is 'katch' AND we have a valid BF reading
+  if (tdeeMethod !== 'mifflin' && bfPct && bfPct > 3 && bfPct < 60) {
+    const leanMass = weightKg * (1 - bfPct / 100);
+    bmr = 370 + 21.6 * leanMass;
+  } else {
+    // Mifflin-St Jeor (male)
+    bmr = 10 * weightKg + 6.25 * (height || 180) - 5 * (age || 25) + 5;
+  }
+
+  return Math.round(bmr * (activity || 1.55));
+}
+
+function getTargets() {
+  const latest = state.weightLog[state.weightLog.length - 1];
+  const weight = latest ? latest.weight : 80;
+  // Use most recent BF reading available
+  const bfEntry = [...state.weightLog].reverse().find(w => w.bf);
+  const bf = bfEntry ? bfEntry.bf : null;
+  const tdee = calcTDEE(weight, bf);
+
+  let calories, proteinMultiplier;
+  if (state.mode === 'bulk') {
+    calories = tdee + 300;
+    proteinMultiplier = 1.8;
+  } else if (state.mode === 'recomp') {
+    calories = tdee;
+    proteinMultiplier = 2.1;
+  } else {
+    calories = tdee - 400;
+    proteinMultiplier = 2.2;
+  }
+
+  const protein = Math.round(weight * proteinMultiplier);
+  const proteinKcal = protein * 4;
+  const fatKcal = Math.round(calories * 0.28);
+  const fat = Math.round(fatKcal / 9);
+  const carbs = Math.round((calories - proteinKcal - fatKcal) / 4);
+
+  return { calories, protein, carbs, fat, tdee, weight };
+}
+
+function recalcTargets() {
+  const t = getTargets();
+  document.getElementById('targetKcal').textContent = t.calories;
+  document.getElementById('targetProtein').textContent = t.protein;
+  document.getElementById('targetCarbs').textContent = t.carbs;
+  document.getElementById('targetFat').textContent = t.fat;
+  document.getElementById('proteinTarget').textContent = t.protein;
+
+  // Settings page
+  const bfEntry2 = [...state.weightLog].reverse().find(w => w.bf);
+  const bf2 = bfEntry2 ? bfEntry2.bf : null;
+  const usingKatch = state.settings.tdeeMethod !== 'mifflin' && bf2;
+  const methodLabel = usingKatch ? 'Katch-McArdle' : 'Mifflin-St Jeor';
+  document.getElementById('settingsTDEE').textContent = t.tdee + ' kcal';
+  document.getElementById('settingsTDEEMethod').textContent = 'Method: ' + methodLabel;
+  document.getElementById('settingsCalTarget').textContent = t.calories + ' kcal';
+  document.getElementById('settingsProtTarget').textContent = t.protein + 'g';
+
+  const latest = state.weightLog[state.weightLog.length - 1];
+  if (latest) {
+    document.getElementById('settingsWeight').textContent = latest.weight + ' kg';
+    if (latest.bf) document.getElementById('settingsBF').textContent = latest.bf + '%';
+  }
+
+  renderRing();
+  checkWeightAlert();
+}
+
+// ── Navy Method ────────────────────────────────────────
+function navyBF(waist, neck, height) {
+  if (!waist || !neck || !height) return null;
+  const bf = 86.010 * Math.log10(waist - neck) - 70.041 * Math.log10(height) + 36.76;
+  return Math.round(bf * 10) / 10;
+}
+
+// ── Food Log ───────────────────────────────────────────
+function todayFoods() {
+  return state.foodLog.filter(f => f.date === today);
+}
+
+function logFood() {
+  const name = document.getElementById('foodName').value.trim();
+  const kcal = parseFloat(document.getElementById('foodKcal').value) || 0;
+  const protein = parseFloat(document.getElementById('foodProtein').value) || 0;
+  const carbs = parseFloat(document.getElementById('foodCarbs').value) || 0;
+  const fat = parseFloat(document.getElementById('foodFat').value) || 0;
+
+  if (!name || !kcal) return;
+
+  state.foodLog.push({ id: Date.now(), date: today, name, kcal, protein, carbs, fat });
+  save();
+  renderCheckin();
+
+  document.getElementById('foodName').value = '';
+  document.getElementById('foodKcal').value = '';
+  document.getElementById('foodProtein').value = '';
+  document.getElementById('foodCarbs').value = '';
+  document.getElementById('foodFat').value = '';
+
+  renderLog();
+}
+
+function deleteFood(id) {
+  state.foodLog = state.foodLog.filter(f => f.id !== id);
+  save();
+  renderLog();
+}
+
+function renderLog() {
+  const foods = todayFoods();
+  const totals = foods.reduce((acc, f) => ({
+    kcal: acc.kcal + f.kcal,
+    protein: acc.protein + f.protein,
+    carbs: acc.carbs + f.carbs,
+    fat: acc.fat + f.fat
+  }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+
+  const t = getTargets();
+
+  document.getElementById('todayKcal').textContent = Math.round(totals.kcal);
+  document.getElementById('proteinVal').textContent = `${Math.round(totals.protein)} / ${t.protein}g`;
+  document.getElementById('carbsVal').textContent = `${Math.round(totals.carbs)}g`;
+  document.getElementById('fatVal').textContent = `${Math.round(totals.fat)}g`;
+
+  document.getElementById('proteinBar').style.width = Math.min(100, (totals.protein / t.protein) * 100) + '%';
+  document.getElementById('carbsBar').style.width = Math.min(100, (totals.carbs / t.carbs) * 100) + '%';
+  document.getElementById('fatBar').style.width = Math.min(100, (totals.fat / t.fat) * 100) + '%';
+
+  renderRing(totals.kcal, t.calories);
+
+  const list = document.getElementById('foodList');
+  if (foods.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🥗</div>Nothing logged yet today.</div>';
+    return;
+  }
+
+  list.innerHTML = foods.map(f => `
+    <div class="food-item">
+      <div>
+        <div class="food-item-name">${f.name}</div>
+        <div class="food-item-macros">P${f.protein}g · C${f.carbs}g · F${f.fat}g</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="food-item-kcal">${f.kcal}</div>
+        <button class="food-delete" onclick="deleteFood(${f.id})">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRing(consumed = 0, target = 2000) {
+  const pct = Math.min(1, consumed / target);
+  const circumference = 238.76;
+  const offset = circumference - (pct * circumference);
+  document.getElementById('calRing').style.strokeDashoffset = offset;
+}
+
+// ── Weight Log ─────────────────────────────────────────
+function logWeight() {
+  const weight = parseFloat(document.getElementById('weightInput').value);
+  const waist = parseFloat(document.getElementById('waistInput').value);
+  const neck = parseFloat(document.getElementById('neckInput').value);
+  const height = parseFloat(document.getElementById('heightInput').value) || state.settings.height;
+
+  if (!weight) return;
+
+  // Save height to settings if provided
+  if (height) { state.settings.height = height; saveSettings(false); }
+
+  const bf = navyBF(waist, neck, height || state.settings.height);
+
+  // Replace today's entry if exists
+  state.weightLog = state.weightLog.filter(w => w.date !== today);
+  state.weightLog.push({ date: today, weight, waist: waist || null, neck: neck || null, bf });
+  state.weightLog.sort((a, b) => a.date.localeCompare(b.date));
+  save();
+
+  document.getElementById('weightInput').value = '';
+  document.getElementById('waistInput').value = '';
+  document.getElementById('neckInput').value = '';
+  document.getElementById('heightInput').value = '';
+
+  recalcTargets();
+  renderWeightTrend();
+}
+
+function renderWeightTrend() {
+  const log = [...state.weightLog].reverse().slice(0, 10);
+  const trend = document.getElementById('weightTrend');
+
+  if (log.length === 0) {
+    trend.innerHTML = '<div class="empty"><div class="empty-icon">📊</div>No entries yet. Log your weight above.</div>';
+    document.getElementById('recompStatus').style.display = 'none';
+    return;
+  }
+
+  // Waist trend arrow
+  function waistArrow(current, index, allLog) {
+    const prev = allLog[index + 1];
+    if (!prev || !prev.waist || !current.waist) return '';
+    if (current.waist < prev.waist) return '<span class="waist-arrow arrow-down">↓</span>';
+    if (current.waist > prev.waist) return '<span class="waist-arrow arrow-up">↑</span>';
+    return '<span class="waist-arrow arrow-flat">→</span>';
+  }
+
+  trend.innerHTML = log.map((entry, i) => `
+    <div class="trend-item">
+      <div class="trend-date">${new Date(entry.date).toLocaleDateString('en-GB', { day:'numeric', month:'short' })}</div>
+      <div class="trend-vals">
+        ${entry.waist ? `<div class="trend-val">
+          <div class="trend-val-num">${entry.waist}${waistArrow(entry, i, log)}</div>
+          <div class="trend-val-label">waist cm</div>
+        </div>` : ''}
+        ${entry.bf ? `<div class="trend-val">
+          <div class="trend-val-num">${entry.bf}%</div>
+          <div class="trend-val-label">body fat</div>
+        </div>` : ''}
+        <div class="trend-val">
+          <div class="trend-val-num">${entry.weight}kg</div>
+          <div class="trend-val-label">weight</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  // Recomp status check
+  if (state.mode === 'recomp' && state.weightLog.length >= 2) {
+    const newest = state.weightLog[state.weightLog.length - 1];
+    const oldest = state.weightLog[0];
+    const weeks = (new Date(newest.date) - new Date(oldest.date)) / (7 * 24 * 60 * 60 * 1000);
+    const weeklyChange = weeks > 0 ? (newest.weight - oldest.weight) / weeks : 0;
+
+    let badge, msg;
+    if (weeklyChange < -0.5) {
+      badge = '<span class="status-badge status-too-fast">Losing too fast</span>';
+      msg = `You're losing ~${Math.abs(weeklyChange.toFixed(2))}kg/week — increase calories by ~200 to protect muscle.`;
+    } else if (weeklyChange > 0.3) {
+      badge = '<span class="status-badge status-gaining">Gaining weight</span>';
+      msg = 'Weight trending up. Check your portion sizes or reduce calories slightly.';
+    } else {
+      badge = '<span class="status-badge status-on-track">On track</span>';
+      msg = 'Weight is flat or dropping slowly — ideal for recomposition. Keep going.';
+    }
+
+    document.getElementById('recompStatus').style.display = 'block';
+    document.getElementById('recompStatusContent').innerHTML = `
+      <div style="margin-bottom:8px">${badge}</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.5">${msg}</p>
+    `;
+  } else {
+    document.getElementById('recompStatus').style.display = 'none';
+  }
+  renderBFChart();
+}
+
+// ── Weight Alert ───────────────────────────────────────
+function checkWeightAlert() {
+  if (state.weightLog.length < 2 || state.mode !== 'recomp') {
+    document.getElementById('weightAlert').classList.remove('show');
+    return;
+  }
+  const newest = state.weightLog[state.weightLog.length - 1];
+  const prev = state.weightLog[state.weightLog.length - 2];
+  const diff = newest.weight - prev.weight;
+  const alert = document.getElementById('weightAlert');
+
+  if (diff < -0.5) {
+    alert.textContent = `⚠️ You dropped ${Math.abs(diff).toFixed(1)}kg since last weigh-in. Eat ~200 more calories to protect muscle.`;
+    alert.classList.add('show');
+  } else {
+    alert.classList.remove('show');
+  }
+}
+
+// ── Settings ───────────────────────────────────────────
+function saveSettings(recalc = true) {
+  state.settings.height = parseFloat(document.getElementById('settingsHeight').value) || state.settings.height;
+  state.settings.age = parseFloat(document.getElementById('settingsAge').value) || state.settings.age;
+  state.settings.activity = parseFloat(document.getElementById('settingsActivity').value) || state.settings.activity;
+  save();
+  if (recalc) recalcTargets();
+}
+
+function loadSettings() {
+  document.getElementById('settingsHeight').value = state.settings.height || '';
+  document.getElementById('settingsAge').value = state.settings.age || '';
+  document.getElementById('settingsActivity').value = state.settings.activity || 1.55;
+}
+
+// ── Navigation ─────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Init ───────────────────────────────────────────────
+function init() {
+  if (!state.settings.setupDone) { showSetup(); return; }
+  hideSetup();
+  setMode(state.mode);
+  loadSettings();
+  renderLog();
+  renderWeightTrend();
+  renderWater();
+  renderCheckin();
+  updateMethodButtons();
+  recalcTargets();
+}
+
+
+
+
+// ── Water Tracker ───────────────────────────────────────
+const WATER_TARGET = 8;
+
+function getWaterKey() { return 'water_' + today; }
+
+function getWaterCount() {
+  return state.water && state.water[today] !== undefined ? state.water[today] : 0;
+}
+
+function renderWater() {
+  const count = getWaterCount();
+  const cups = document.getElementById('waterCups');
+  if (!cups) return;
+  let html = '';
+  for (let i = 0; i < WATER_TARGET; i++) {
+    html += `<div class="water-cup ${i < count ? 'filled' : ''}" onclick="toggleWater(${i})">💧</div>`;
+  }
+  cups.innerHTML = html;
+  document.getElementById('waterCount').textContent = count;
+}
+
+function toggleWater(index) {
+  if (!state.water) state.water = {};
+  const current = getWaterCount();
+  // If tapping a filled cup that's the last one, remove it; otherwise set to index+1
+  state.water[today] = (index + 1 === current) ? index : index + 1;
+  save();
+  renderWater();
+  renderCheckin();
+}
+
+// ── Weekly Check-in ─────────────────────────────────────
+function getWeekDates() {
+  const dates = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    dates.push(d.toISOString().split('T')[0]);
+  }
+  return dates;
+}
+
+function renderCheckin() {
+  const weekDates = getWeekDates();
+  const t = getTargets();
+
+  // Calories & protein per day
+  let totalCal = 0, calDays = 0, proteinDaysHit = 0;
+  weekDates.forEach(date => {
+    const foods = state.foodLog.filter(f => f.date === date);
+    if (foods.length > 0) {
+      const cal = foods.reduce((s, f) => s + f.kcal, 0);
+      const pro = foods.reduce((s, f) => s + f.protein, 0);
+      totalCal += cal; calDays++;
+      if (pro >= t.protein * 0.9) proteinDaysHit++;
+    }
+  });
+
+  const avgCal = calDays > 0 ? Math.round(totalCal / calDays) : null;
+
+  // Weight change
+  const weekWeights = state.weightLog.filter(w => weekDates.includes(w.date));
+  let weightChange = null;
+  if (weekWeights.length >= 2) {
+    weightChange = weekWeights[weekWeights.length-1].weight - weekWeights[0].weight;
+  }
+
+  // Water avg
+  const waterTotal = weekDates.reduce((s, d) => s + (state.water && state.water[d] ? state.water[d] : 0), 0);
+  const waterAvg = Math.round((waterTotal / 7) * 10) / 10;
+
+  // Update UI
+  document.getElementById('ciAvgCal').textContent = avgCal !== null ? avgCal : '—';
+  document.getElementById('ciCalTarget').textContent = avgCal !== null ? `target: ${t.calories}` : 'no data yet';
+  document.getElementById('ciProteinDays').textContent = calDays > 0 ? proteinDaysHit : '—';
+  document.getElementById('ciWaterAvg').textContent = waterAvg > 0 ? waterAvg : '—';
+
+  if (weightChange !== null) {
+    const sign = weightChange > 0 ? '+' : '';
+    document.getElementById('ciWeightChange').textContent = sign + weightChange.toFixed(1) + 'kg';
+    document.getElementById('ciWeightSub').textContent = weightChange < -0.5 ? '⚠️ losing fast' : weightChange > 0.3 ? '📈 gaining' : '✅ on track';
+  } else {
+    document.getElementById('ciWeightChange').textContent = '—';
+    document.getElementById('ciWeightSub').textContent = 'weigh in twice this week';
+  }
+
+  // Body fat progress
+  const bfEntries = state.weightLog.filter(w => w.bf);
+  const bfEl = document.getElementById('ciBodyFat');
+  if (bfEntries.length >= 2) {
+    const first = bfEntries[0];
+    const last = bfEntries[bfEntries.length-1];
+    const diff = last.bf - first.bf;
+    const sign = diff > 0 ? '+' : '';
+    bfEl.innerHTML = `<div style="display:flex;gap:16px;align-items:center">
+      <div><div style="font-size:11px;color:var(--muted);font-family:var(--mono)">Started</div><div style="font-size:22px;font-weight:700;font-family:var(--mono)">${first.bf}%</div></div>
+      <div style="color:var(--muted);font-size:20px">→</div>
+      <div><div style="font-size:11px;color:var(--muted);font-family:var(--mono)">Now</div><div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--active)">${last.bf}%</div></div>
+      <div><div style="font-size:11px;color:var(--muted);font-family:var(--mono)">Change</div><div style="font-size:22px;font-weight:700;font-family:var(--mono);color:${diff < 0 ? 'var(--recomp)' : 'var(--cut)'}">${sign}${diff.toFixed(1)}%</div></div>
+    </div>`;
+  } else {
+    bfEl.textContent = 'Log waist & neck measurements on the Weight page to track body fat here.';
+  }
+
+  // Streak dots
+  const streakEl = document.getElementById('ciStreak');
+  if (streakEl) {
+    streakEl.innerHTML = weekDates.map(d => {
+      const hasFood = state.foodLog.some(f => f.date === d);
+      const dayName = new Date(d).toLocaleDateString('en-GB', { weekday: 'short' });
+      const isToday = d === today;
+      return `<div style="text-align:center">
+        <div style="width:36px;height:36px;border-radius:50%;background:${hasFood ? 'var(--active)' : 'var(--surface2)'};border:${isToday ? '2px solid var(--active)' : '2px solid transparent'};display:flex;align-items:center;justify-content:center;font-size:14px">${hasFood ? '✓' : ''}</div>
+        <div style="font-size:9px;color:var(--muted);margin-top:3px;font-family:var(--mono)">${dayName}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Verdict
+  let verdictTitle = '', verdictText = '';
+  if (calDays === 0) {
+    verdictTitle = 'No data yet';
+    verdictText = 'Start logging your food and weight this week to get a personalised verdict.';
+  } else if (state.mode === 'recomp') {
+    const calOk = avgCal && Math.abs(avgCal - t.calories) < 150;
+    const proteinOk = proteinDaysHit >= 5;
+    const weightOk = weightChange === null || (weightChange >= -0.5 && weightChange <= 0.3);
+    const waterOk = waterAvg >= 6;
+
+    if (calOk && proteinOk && weightOk) {
+      verdictTitle = '🟢 Great week';
+      verdictText = 'Calories on target, protein consistent' + (proteinDaysHit >= 6 ? ' — keep it up.' : ', almost there.');
+    } else {
+      const issues = [];
+      if (!calOk && avgCal) issues.push(avgCal > t.calories ? `calories a bit high (avg ${avgCal} vs target ${t.calories})` : `calories a bit low (avg ${avgCal} vs target ${t.calories})`);
+      if (!proteinOk) issues.push(`only hit protein ${proteinDaysHit}/7 days — aim for 5+`);
+      if (!weightOk && weightChange !== null) issues.push(weightChange < -0.5 ? 'losing weight too fast — eat a bit more' : 'weight trending up — check portion sizes');
+      if (!waterOk) issues.push('water intake low — aim for 8 glasses daily');
+      verdictTitle = issues.length >= 2 ? '🟡 Room to improve' : '🟠 A few things to fix';
+      verdictText = issues.map((s,i) => (i+1) + '. ' + s.charAt(0).toUpperCase() + s.slice(1) + '.').join(' ');
+    }
+  } else {
+    verdictTitle = calDays >= 5 ? '🟢 Consistent week' : '🟡 Log more days';
+    verdictText = calDays >= 5 ? `You logged ${calDays}/7 days. Protein hit ${proteinDaysHit} days.` : `Only ${calDays} days logged. Try to log every day for accurate targets.`;
+  }
+
+  document.getElementById('checkinVerdictText').textContent = verdictText;
+  document.querySelector('#checkinVerdict .checkin-verdict-title').textContent = verdictTitle;
+}
+
+// ── BF Chart ────────────────────────────────────────────
+function renderBFChart() {
+  const wrap = document.getElementById('bfChartWrap');
+  const entries = state.weightLog.filter(e => e.bf !== null && e.bf !== undefined);
+
+  if (entries.length < 2) {
+    wrap.innerHTML = '<div class="chart-empty">Need at least 2 entries with waist & neck to show chart.</div>';
+    return;
+  }
+
+  const W = Math.max(wrap.clientWidth || 300, 300);
+  const H = 160;
+  const padL = 36, padR = 16, padT = 16, padB = 28;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+
+  const bfVals = entries.map(e => e.bf);
+  const minBF = Math.floor(Math.min(...bfVals)) - 1;
+  const maxBF = Math.ceil(Math.max(...bfVals)) + 1;
+  const range = maxBF - minBF || 1;
+
+  const xStep = chartW / (entries.length - 1);
+
+  function xPos(i) { return padL + i * xStep; }
+  function yPos(v) { return padT + chartH - ((v - minBF) / range) * chartH; }
+
+  // Build path
+  let pathD = entries.map((e, i) => `${i === 0 ? 'M' : 'L'}${xPos(i).toFixed(1)},${yPos(e.bf).toFixed(1)}`).join(' ');
+
+  // Fill path
+  const fillD = pathD +
+    ` L${xPos(entries.length-1).toFixed(1)},${(padT+chartH).toFixed(1)}` +
+    ` L${padL.toFixed(1)},${(padT+chartH).toFixed(1)} Z`;
+
+  // Grid lines & labels (3 horizontal)
+  let gridLines = '';
+  for (let i = 0; i <= 2; i++) {
+    const val = minBF + (range / 2) * i;
+    const y = yPos(val);
+    gridLines += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#2a2a2a" stroke-width="1"/>`;
+    gridLines += `<text x="${(padL - 4).toFixed(1)}" y="${(y + 4).toFixed(1)}" fill="#666" font-size="10" text-anchor="end" font-family="Space Mono">${val.toFixed(1)}</text>`;
+  }
+
+  // X axis date labels (first, middle, last)
+  let xLabels = '';
+  const labelIndices = [0, Math.floor((entries.length-1)/2), entries.length-1];
+  labelIndices.forEach(i => {
+    const d = new Date(entries[i].date).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+    xLabels += `<text x="${xPos(i).toFixed(1)}" y="${(H - 4).toFixed(1)}" fill="#666" font-size="9" text-anchor="middle" font-family="Space Mono">${d}</text>`;
+  });
+
+  // Points with data attributes
+  let points = entries.map((e, i) => {
+    const d = new Date(e.date).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+    return `<circle class="chart-point" cx="${xPos(i).toFixed(1)}" cy="${yPos(e.bf).toFixed(1)}" r="4" fill="var(--active)" stroke="var(--bg)" stroke-width="2"
+      data-bf="${e.bf}" data-date="${d}" data-weight="${e.weight}"
+      onmouseenter="showTooltip(event)" ontouchstart="showTooltip(event)"
+      onmouseleave="hideTooltip()" ontouchend="hideTooltip()"/>`;
+  }).join('');
+
+  // Active color for gradient
+  const modeColor = modeColors[state.mode];
+
+  wrap.innerHTML = `
+    <svg class="chart-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <linearGradient id="bfGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${modeColor}" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="${modeColor}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      ${gridLines}
+      <path d="${fillD}" fill="url(#bfGrad)"/>
+      <path d="${pathD}" fill="none" stroke="${modeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      ${points}
+      ${xLabels}
+    </svg>
+  `;
+}
+
+function showTooltip(e) {
+  const el = e.currentTarget || e.target;
+  const tip = document.getElementById('chartTooltip');
+  tip.innerHTML = `<strong>${el.dataset.date}</strong><br>${el.dataset.bf}% body fat<br>${el.dataset.weight}kg`;
+  tip.style.display = 'block';
+  const rect = el.closest('.card').getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  tip.style.left = Math.min(x + 10, rect.width - 130) + 'px';
+  tip.style.top = (y - 60) + 'px';
+}
+
+function hideTooltip() {
+  document.getElementById('chartTooltip').style.display = 'none';
+}
+
+
+// ── TDEE Method Toggle ──────────────────────────────────
+function setTDEEMethod(method) {
+  state.settings.tdeeMethod = method;
+  save();
+  updateMethodButtons();
+  recalcTargets();
+}
+
+function updateMethodButtons() {
+  const method = state.settings.tdeeMethod || 'katch';
+  const katch = document.getElementById('btnKatch');
+  const mifflin = document.getElementById('btnMifflin');
+  if (!katch || !mifflin) return;
+  const active = 'background:var(--active);color:#000;border:none;';
+  const inactive = 'background:var(--surface2);color:var(--muted);border:1px solid var(--border);';
+  katch.style.cssText += method !== 'mifflin' ? active : inactive;
+  mifflin.style.cssText += method === 'mifflin' ? active : inactive;
+}
+
+// ── Setup Screen ───────────────────────────────────────
+function showSetup() {
+  document.getElementById('setupOverlay').classList.remove('hidden');
+}
+
+function hideSetup() {
+  document.getElementById('setupOverlay').classList.add('hidden');
+}
+
+function completeSetup() {
+  const weight = parseFloat(document.getElementById('setupWeight').value);
+  const height = parseFloat(document.getElementById('setupHeight').value);
+  const age = parseFloat(document.getElementById('setupAge').value);
+  const activity = parseFloat(document.getElementById('setupActivity').value);
+  const mode = document.getElementById('setupMode').value;
+
+  if (!weight || !height || !age) {
+    alert('Please fill in weight, height and age to continue.');
+    return;
+  }
+
+  state.settings = { height, age, activity, setupDone: true };
+  state.mode = mode;
+
+  // Log initial weight
+  state.weightLog = state.weightLog.filter(w => w.date !== today);
+  state.weightLog.push({ date: today, weight, waist: null, neck: null, bf: null });
+
+  save();
+  hideSetup();
+  init();
+}
+
+function resetProfile() {
+  if (!confirm('This will clear your profile and all logged data. Are you sure?')) return;
+  state = { mode: 'recomp', foodLog: [], weightLog: [], settings: { height: null, age: null, activity: 1.55, setupDone: false } };
+  save();
+  showSetup();
+}
+
+loadState();
+</script>
+</body>
+</html>
